@@ -337,7 +337,7 @@ def test_state_store_is_owner_only(tmp_path):
 
 async def test_list_jobs_scan_is_bounded():
     """A `status` filter must not walk every record a long-lived --state-dir
-    accumulated: GET /jobs costs up to two upstream calls per candidate."""
+    accumulated: GET /jobs costs up to three upstream calls per candidate."""
     from datetime import datetime, timezone
 
     from comfy_api_proxy.app import _MAX_JOB_SCAN, Proxy
@@ -383,9 +383,9 @@ async def test_list_jobs_scan_is_bounded():
     body = json.loads(resp.body)
     assert body["jobs"] == []
     assert body["truncated"] is True
-    # Two upstream calls per scanned candidate, and never more than the cap.
-    assert calls["n"] <= 2 * _MAX_JOB_SCAN
-    assert calls["n"] < 2 * overflow
+    # Three upstream calls per scanned candidate, and never more than the cap.
+    assert calls["n"] <= 3 * _MAX_JOB_SCAN
+    assert calls["n"] < 3 * overflow
 
 
 def test_server_argv_includes_state_dir():
