@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   cursor-review:
-    if: github.event.action == 'labeled' && github.event.label.name == 'cursor-review'
+    # No job-level `if:`: the reusable workflow's Gate filters labels and also
+    # re-runs the review when `skip-cursor-review` is removed.
     # SHA-pinned. Bump this SHA to pick up upstream changes; keep
     # `workflows_ref` matching so prompts/scripts load from the same commit as
     # the workflow definition.
