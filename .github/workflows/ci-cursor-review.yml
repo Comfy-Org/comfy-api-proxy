@@ -3,11 +3,14 @@
 # truth for the panel, judge, prompts, and scripts. Triggered by the
 # 'cursor-review' label.
 #
-# Access control (team-only, two layers):
-#   1. Only users with triage permission or higher can apply a label in a public
-#      repo, so the public cannot trigger this.
-#   2. The reusable workflow's secret-bearing jobs do not run on fork PRs (forks
-#      get no secrets), so CURSOR_API_KEY is reachable only on internal branches.
+# The label is a trigger and cost gate, not a secret boundary:
+#   - Only users with triage permission or higher can apply a label.
+#   - Fork PRs get no secrets, and the reusable workflow skips its
+#     secret-bearing jobs on them.
+#   - Same-repo branches run this file from the PR head, so anyone who can push
+#     a branch can already reach CURSOR_API_KEY.
+#   - Review-thread replies from any GitHub user are fed to the reviewers on
+#     the next labelled round (marked as third-party), so treat them as untrusted.
 name: CI - Cursor Review
 
 on:
@@ -16,33 +19,28 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
-  # Re-labeling cancels an in-flight run for the same PR + label.
-  group: cursor-review-pr-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  # cursor-review and skip-cursor-review share one group so they can't run two
+  # reviews at once; other labels get their own group and never cancel a review.
+  group: cursor-review-pr-${{ github.event.pull_request.number }}-${{ contains(fromJSON('["cursor-review","skip-cursor-review"]'), github.event.label.name) && 'review' || github.event.label.name }}
   cancel-in-progress: true
 
 jobs:
   cursor-review:
     # No job-level `if:`: the reusable workflow's Gate filters labels and also
     # re-runs the review when `skip-cursor-review` is removed.
-    # SHA-pinned. Bump this SHA to pick up upstream changes; keep
-    # `workflows_ref` matching so prompts/scripts load from the same commit as
-    # the workflow definition.
-    uses: Comfy-Org/github-workflows/.github/workflows/cursor-review.yml@914b7998b1ed8d511ba70bcae302799bf878d0f7 # github-workflows main (914b799)
+    permissions:
+      contents: read
+      pull-requests: write
+    # SHA-pinned (github-workflows main as of 2026-11-30; newer than the v1 tag).
+    # Keep `workflows_ref` equal to this SHA so prompts/scripts load from the
+    # same commit as the workflow definition.
+    uses: Comfy-Org/github-workflows/.github/workflows/cursor-review.yml@914b7998b1ed8d511ba70bcae302799bf878d0f7 # main 2026-11-30
     with:
-      # Supplying this input REPLACES the upstream default list, so the defaults
-      # are restated before this repo's generated models (scripts/generate_models.py).
-      extra_generated_globs: >-
-        **/node_modules/**
-        **/dist/**
-        **/vendor/**
-        **/*.generated.*
-        **/*.min.js
-        **/*.min.css
-        src/comfy_api_proxy/schemas/_generated.py
-      # Load the prompts/scripts from the same ref as `uses:`.
+      # Replaces the upstream default list; only this repo's generated models
+      # (scripts/generate_models.py) are excluded from review.
+      extra_generated_globs: src/comfy_api_proxy/schemas/_generated.py
       workflows_ref: 914b7998b1ed8d511ba70bcae302799bf878d0f7
     secrets:
       CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
