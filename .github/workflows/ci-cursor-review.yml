@@ -23,7 +23,7 @@ permissions:
 concurrency:
   # cursor-review and skip-cursor-review share one group so they can't run two
   # reviews at once; other labels get their own group and never cancel a review.
-  group: cursor-review-pr-${{ github.event.pull_request.number }}-${{ contains(fromJSON('["cursor-review","skip-cursor-review"]'), github.event.label.name) && 'review' || github.event.label.name }}
+  group: cursor-review-pr-${{ github.event.pull_request.number }}-${{ contains(fromJSON('["cursor-review","skip-cursor-review"]'), github.event.label.name) && 'review' || format('label-{0}', github.event.label.name) }}
   cancel-in-progress: true
 
 jobs:
@@ -36,7 +36,7 @@ jobs:
     # SHA-pinned (github-workflows main as of 2026-11-30; newer than the v1 tag).
     # Keep `workflows_ref` equal to this SHA so prompts/scripts load from the
     # same commit as the workflow definition.
-    uses: Comfy-Org/github-workflows/.github/workflows/cursor-review.yml@914b7998b1ed8d511ba70bcae302799bf878d0f7 # main 2026-11-30
+    uses: Comfy-Org/github-workflows/.github/workflows/cursor-review.yml@914b7998b1ed8d511ba70bcae302799bf878d0f7 # main 2026-11-30 (untagged: upstream's only tag, v1, predates this pin)
     with:
       # Replaces the upstream default list; only this repo's generated models
       # (scripts/generate_models.py) are excluded from review.
