@@ -345,8 +345,8 @@ class Proxy:
                 return True
         return False
 
-    async def _status_of(self, job_id: str, base: str) -> dict[str, Any]:
-        # 1) Terminal? history holds completed/failed jobs with their outputs.
+    async def _terminal_state(self, job_id: str, base: str) -> dict[str, Any] | None:
+        """The job's final state from ComfyUI's history, or None if it isn't there."""
         st, hist = await self._get_json(f"/history/{job_id}")
         if st == 200 and isinstance(hist, dict) and job_id in hist:
             entry = hist[job_id]
@@ -375,6 +375,13 @@ class Proxy:
                 "error": self._error_from(entry),
                 "outputs_reused": reused,
             }
+        return None
+
+    async def _status_of(self, job_id: str, base: str) -> dict[str, Any]:
+        # 1) Terminal? history holds completed/failed jobs with their outputs.
+        terminal = await self._terminal_state(job_id, base)
+        if terminal is not None:
+            return terminal
         # 2) Not terminal: is it running or still queued?
         st, q = await self._get_json("/queue")
         if st == 200 and isinstance(q, dict):
@@ -394,7 +401,12 @@ class Proxy:
                     "queue_position": pending.index(job_id) + 1,
                     "outputs_reused": False,
                 }
-        # 3) Unknown to ComfyUI (never accepted, or evicted/restarted).
+        # 3) In neither: it may have finished between the two reads. Check history
+        # again before treating it as unknown.
+        terminal = await self._terminal_state(job_id, base)
+        if terminal is not None:
+            return terminal
+        # 4) Unknown to ComfyUI (never accepted, or evicted/restarted).
         return {"status": "unknown", "outputs": [], "outputs_reused": False}
 
     def _running_progress(self) -> dict[str, Any]:
