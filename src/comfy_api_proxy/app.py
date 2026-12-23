@@ -898,10 +898,10 @@ class Proxy:
         # a client sees the same response shape against either backend.
         return web.json_response({"workflow": workflow, "format": "api"})
 
-    async def lineage_not_implemented(self, request: web.Request) -> web.Response:
+    async def not_implemented(self, request: web.Request) -> web.Response:
         # The contract has self-hosted servers always answer 501 here, whether
         # or not the id exists.
-        return _error(501, "not_implemented", "This server does not serve lineage.")
+        return _error(501, "not_implemented", "This server does not implement this operation.")
 
     async def cancel_job(self, request: web.Request) -> web.Response:
         job_id = request.match_info["id"]
@@ -1531,7 +1531,7 @@ def make_app(
             web.get("/api/v2/jobs", proxy.list_jobs),
             web.get("/api/v2/jobs/{id}", proxy.get_job),
             web.get("/api/v2/jobs/{id}/workflow", proxy.get_job_workflow),
-            web.get("/api/v2/jobs/{id}/inputs", proxy.lineage_not_implemented),
+            web.get("/api/v2/jobs/{id}/inputs", proxy.not_implemented),
             web.post("/api/v2/jobs/{id}/cancel", proxy.cancel_job),
             web.get("/api/v2/jobs/{id}/events", proxy.job_events),
             # assets
@@ -1541,8 +1541,8 @@ def make_app(
             web.head("/api/v2/assets/by-hash/{hash}", proxy.head_asset_by_hash),
             web.get("/api/v2/assets/{id}", proxy.get_asset),
             web.get("/api/v2/assets/{id}/content", proxy.get_asset_content),
-            web.get("/api/v2/assets/{id}/lineage", proxy.lineage_not_implemented),
-            web.get("/api/v2/assets/{id}/lineage/sources", proxy.lineage_not_implemented),
+            web.get("/api/v2/assets/{id}/lineage", proxy.not_implemented),
+            web.get("/api/v2/assets/{id}/lineage/sources", proxy.not_implemented),
             web.delete("/api/v2/assets/{id}", proxy.delete_asset),
         ]
     )
