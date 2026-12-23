@@ -300,6 +300,20 @@ def test_get_unknown_job_404(stack):
     assert body["error"]["code"] == "not_found"
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/v2/assets/asset_ghost/lineage",
+        "/api/v2/assets/asset_ghost/lineage/sources?slot_ref=x",
+        "/api/v2/jobs/job_ghost/inputs",
+    ],
+)
+def test_lineage_routes_501(stack, path):
+    status, body, raw = stack.request("GET", path)
+    assert status == 501, raw
+    assert body["error"]["code"] == "not_implemented"
+
+
 # ---------------------------------------------------------------------------
 # GET /api/v2/jobs/{id}/workflow
 # ---------------------------------------------------------------------------
