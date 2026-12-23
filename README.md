@@ -103,6 +103,7 @@ Wraps ComfyUI's native HTTP + WebSocket API one-to-one:
 | `POST /api/v2/assets/from-path` | Zero-copy register of a file already under `--comfyui-base-dir` |
 | `GET /api/v2/assets/{id}`, `GET /api/v2/assets/{id}/content` | Local index / ComfyUI `/view`, Range-capable; missing bytes → `404 output_unavailable` |
 | `GET /api/v2/health` | Cheap process probe (does not call ComfyUI) |
+| `GET /api/v2/assets/{id}/lineage`, `GET /api/v2/assets/{id}/lineage/sources`, `GET /api/v2/jobs/{id}/inputs` | Not served: always `501 not_implemented`, as the contract specifies for self-hosted servers |
 
 **Poll-first, same as the canonical contract:** `GET /api/v2/jobs/{id}` is
 always the source of truth for a job's state; the SSE stream
